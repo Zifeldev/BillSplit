@@ -250,11 +250,70 @@ func TestSplitFBOp(t *testing.T) {
 		{"Credit payment", "Credit payment", "", ""},
 		{"Payment", "Payment", "", ""},
 		{"Unknown thing", "", "Unknown thing", ""},
+		// Russian statements: wrapped multi-word names, and "Платеж по" must not become "Платеж".
+		{"Покупка CHIPOTLE 1 US", "Покупка", "CHIPOTLE 1 US", ""},
+		{"Сумма в", "Сумма в обработке", "", "обработке"},
+		{"Сумма в обработке SHOP", "Сумма в обработке", "SHOP", ""},
+		{"Платеж по", "Платеж по кредиту", "", "кредиту"},
+		{"Платеж ТОО Shop", "Платеж", "ТОО Shop", ""},
 	}
 	for _, c := range cases {
 		op, det, tail := splitFBOp(c.in)
 		if op != c.op || det != c.det || tail != c.tail {
 			t.Errorf("splitFBOp(%q) = %q,%q,%q", c.in, op, det, tail)
+		}
+	}
+}
+
+// A Russian-language statement (synthetic data). Wrapped lines keep a trailing
+// space, like the PDF text layer does.
+var freedomRussianLines = []string{
+	"Дата Сумма Валюта Операция Детали",
+	"04.12.2026 -500.00 $ USD Перевод",
+	"Частичное погашение по ",
+	"техническому овердрафту.",
+	"04.12.2026 +250,000.00 ₸ KZT Пополнение",
+	"Пополнение. Возникновение ",
+	"технического овердрафта на сумму ",
+	"250000.00 KZT от 04.12.2026.",
+	"02.12.2026 +40.00 $ USD Сумма в ",
+	"обработке Возврат. Отмена покупки",
+	"02.12.2026 -14.24 $ USD Покупка BURRITO 7 TUCSON US",
+	"26.11.2026 -250,000.00 $ USD Сумма в ",
+	"обработке CAR RENTAL TUCSON US",
+	"26.11.2026 -250,000.00 $ USD Сумма в ",
+	"обработке CAR RENTAL TUCSON US",
+	"25.11.2026 -9.99 $ USD Платеж по ",
+	"кредиту договор 1",
+	"Сумма в обработке. Банк ожидает подтверждения от платежной системы",
+}
+
+func TestFreedomRussianStatement(t *testing.T) {
+	rows, err := ParseFreedomLines(freedomRussianLines)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []wantRow{
+		{"2026-12-04", -50000, "USD", "transfer", "", "Частичное погашение по техническому овердрафту."},
+		{"2026-12-04", 25000000, "KZT", "transfer", "", "Пополнение. Возникновение технического овердрафта на сумму 250000.00 KZT от 04.12.2026."},
+		{"2026-12-02", -1424, "USD", "", "BURRITO 7 TUCSON", "BURRITO 7 TUCSON US"},
+		{"2026-11-25", -999, "USD", "", "", "договор 1"},
+	}
+	if len(rows) != len(want) {
+		for _, r := range rows {
+			t.Logf("%+v", r)
+		}
+		t.Fatalf("rows = %d, want %d (pending holds must be skipped)", len(rows), len(want))
+	}
+	for i, w := range want {
+		r := rows[i]
+		if r.Date.Format("2006-01-02") != w.date || r.AmountCents != w.cents || r.Currency != w.currency ||
+			r.Category != w.category || r.Description != w.desc {
+			t.Errorf("row %d = {%s %d %s %q %q}, want %+v", i, r.Date.Format("2006-01-02"), r.AmountCents,
+				r.Currency, r.Category, r.Description, w)
+		}
+		if w.merchant != "" && r.Merchant != w.merchant {
+			t.Errorf("row %d merchant = %q, want %q", i, r.Merchant, w.merchant)
 		}
 	}
 }

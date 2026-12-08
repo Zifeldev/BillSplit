@@ -36,9 +36,27 @@ var (
 	fbCodeRe   = regexp.MustCompile(`^[A-Z]{3}$`)
 )
 
-// Operation types as printed by the bank, multi-word ones first.
-var fbOps = []string{"Pending amount", "Credit payment", "Replenishment", "Acquiring", "Withdrawal",
-	"Repayment", "Overdraft", "Transfer", "Payment", "Others"}
+// Operation types as printed by the bank (English and Russian statements),
+// multi-word ones first.
+var fbOps = []string{"Pending amount", "Credit payment", "Сумма в обработке", "Платеж по кредиту",
+	"Replenishment", "Acquiring", "Withdrawal", "Repayment", "Overdraft", "Transfer", "Payment", "Others",
+	"Пополнение", "Покупка", "Снятие", "Погашение", "Овердрафт", "Перевод", "Платеж", "Другое"}
+
+// Russian operation names mapped to the English ones the semantics below use.
+var fbOpAliases = map[string]string{
+	"сумма в обработке": "pending amount", "платеж по кредиту": "credit payment",
+	"пополнение": "replenishment", "покупка": "acquiring", "снятие": "withdrawal", "погашение": "repayment",
+	"овердрафт": "overdraft", "перевод": "transfer", "платеж": "payment", "другое": "others",
+}
+
+// fbCanonOp returns the lower-case English name of a printed operation.
+func fbCanonOp(op string) string {
+	op = strings.ToLower(strings.Join(strings.Fields(op), " "))
+	if en, ok := fbOpAliases[op]; ok {
+		return en
+	}
+	return op
+}
 
 // Expense-like operations: an unsigned amount of these is money going out.
 var fbExpenseOps = map[string]bool{"acquiring": true, "payment": true, "transfer": true, "withdrawal": true,
@@ -69,17 +87,25 @@ func freedomMarker(pages [][]string) int {
 }
 
 func isFBHeader(line string) bool {
-	return strings.EqualFold(strings.Join(strings.Fields(line), " "), "Date The amount Currency Operation Details")
+	l := strings.Join(strings.Fields(line), " ")
+	return strings.EqualFold(l, "Date The amount Currency Operation Details") ||
+		strings.EqualFold(l, "Дата Сумма Валюта Операция Детали")
 }
 
 // Page header block: everything from it to the next table header (or dated row) is skipped.
 func isFBPageHeader(line string) bool {
-	return strings.HasPrefix(line, "You can check the authenticity")
+	return strings.HasPrefix(line, "You can check the authenticity") ||
+		strings.HasPrefix(line, "Подлинность справки можете проверить")
 }
 
 // Footnotes that may appear right under the table.
 func isFBFootnote(line string) bool {
-	return strings.HasPrefix(line, "Pending amount. We") || strings.HasPrefix(line, "Based on the Bank")
+	for _, p := range []string{"Pending amount. We", "Based on the Bank", "Сумма в обработке. Банк", "По курсу, установленному Банком"} {
+		if strings.HasPrefix(line, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func hasSoftWrap(raw string) bool {
@@ -192,22 +218,28 @@ func cutPrefixFold(s, prefix string) (string, bool) {
 }
 
 // splitFBOp splits "Acquiring COFFEE HOUSE 12" into the operation and details.
-// For a wrapped multi-word operation ("Pending" + next line "amount") it
-// returns the full name and the missing words as tail.
+// For a wrapped multi-word operation ("Pending" + next line "amount", "Сумма в"
+// + "обработке") it returns the full name and the missing words as tail.
 func splitFBOp(rest string) (op, details, tail string) {
 	rest = strings.TrimSpace(rest)
 	for _, o := range fbOps {
-		if r, ok := cutPrefixFold(rest, o); ok {
-			return o, strings.TrimSpace(r), ""
+		if strings.EqualFold(rest, o) {
+			return o, "", ""
+		}
+	}
+	// A cell holding only the head of a multi-word name wins over a one-word name
+	// it starts with ("Платеж по" is "Платеж по кредиту", not "Платеж").
+	for _, o := range fbOps {
+		words := strings.Fields(o)
+		for k := len(words) - 1; k >= 1; k-- {
+			if strings.EqualFold(rest, strings.Join(words[:k], " ")) {
+				return o, "", strings.Join(words[k:], " ")
+			}
 		}
 	}
 	for _, o := range fbOps {
-		first, more, multi := strings.Cut(o, " ")
-		if !multi {
-			continue
-		}
-		if r, ok := cutPrefixFold(rest, first); ok {
-			return o, strings.TrimSpace(r), more
+		if r, ok := cutPrefixFold(rest, o); ok {
+			return o, strings.TrimSpace(r), ""
 		}
 	}
 	return "", rest, ""
@@ -418,7 +450,7 @@ func freedomRows(entries []*fbEntry) []Row {
 	rows := make([]Row, 0, len(entries))
 	seen := map[string]int{}
 	for _, e := range entries {
-		op := strings.ToLower(e.op)
+		op := fbCanonOp(e.op)
 		if strings.HasPrefix(op, "pending") || e.amount == 0 {
 			continue
 		}
@@ -443,8 +475,11 @@ func freedomRows(entries []*fbEntry) []Row {
 }
 
 // Phrases of own-account moves and currency exchange: not income nor spending.
+// A "technical overdraft" is the bank lending the card a shortfall and taking it
+// back from the next income: both legs are internal moves too.
 var fbTransferHints = []string{"между своими счетами", "перевод валюты", "по курсу", "проданой валюты",
-	"проданной валюты", "купленной валюты", "конвертац", "прием вклада", "выплата вклада"}
+	"проданной валюты", "купленной валюты", "конвертац", "прием вклада", "выплата вклада",
+	"технического овердрафта", "техническому овердрафту"}
 
 func freedomCategory(details string) string {
 	d := strings.ToLower(details)
