@@ -1,11 +1,33 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+
+type NotificationsModule = typeof import('expo-notifications');
+
+/**
+ * Expo Go on Android (SDK 53+) ships without expo-notifications' native modules,
+ * so even importing the package throws ("Cannot find native module
+ * ExpoTopicSubscriptionModule"). Load it lazily and skip it there entirely.
+ */
+const isExpoGoAndroid =
+  Platform.OS === 'android' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+function loadNotifications(): NotificationsModule | null {
+  if (isExpoGoAndroid) return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy on purpose, see above
+    return require('expo-notifications') as NotificationsModule;
+  } catch (err) {
+    console.warn('[push] expo-notifications is unavailable in this runtime:', err);
+    return null;
+  }
+}
+
+const Notifications = loadNotifications();
 
 /** Show pushes as banners while the app is in the foreground. */
 try {
-  Notifications.setNotificationHandler({
+  Notifications?.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -30,14 +52,14 @@ function projectId(): string | undefined {
 export async function registerForPushAsync(): Promise<string | null> {
   try {
     if (!Device.isDevice) return null;
-    if (Platform.OS === 'android' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
+    if (isExpoGoAndroid) {
       console.warn('[push] Remote push is not supported in Expo Go on Android — use a development build.');
       return null;
     }
+    if (!Notifications) return null;
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Default',
-        // eslint-disable-next-line import/namespace -- re-exported via `export *`, the resolver misses it
         importance: Notifications.AndroidImportance.DEFAULT,
       });
     }
@@ -65,6 +87,7 @@ export async function registerForPushAsync(): Promise<string | null> {
 
 /** Calls `onData` with the notification's data when the user taps a push. */
 export function addPushResponseListener(onData: (data: Record<string, unknown>) => void): () => void {
+  if (!Notifications) return () => undefined;
   try {
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
       onData((response.notification.request.content.data ?? {}) as Record<string, unknown>);
@@ -77,6 +100,7 @@ export function addPushResponseListener(onData: (data: Record<string, unknown>) 
 
 /** Data of the push that cold-started the app (once), if any. */
 export async function consumeInitialPushData(): Promise<Record<string, unknown> | null> {
+  if (!Notifications) return null;
   try {
     const last = await Notifications.getLastNotificationResponseAsync();
     if (!last) return null;
