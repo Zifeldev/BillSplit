@@ -36,6 +36,9 @@ export const GroupApi = {
   listMine: () => rpc<T.Empty, T.ListMyGroupsResponse>('GroupService', 'ListMyGroups', empty),
   update: (req: T.UpdateGroupRequest) =>
     rpc<T.UpdateGroupRequest, T.Group>('GroupService', 'UpdateGroup', req),
+  /** Owner only; fails until every member is settled up. */
+  remove: (req: T.DeleteGroupRequest) =>
+    rpc<T.DeleteGroupRequest, T.DeleteGroupResponse>('GroupService', 'DeleteGroup', req),
   addMember: (req: T.AddMemberRequest) =>
     rpc<T.AddMemberRequest, T.Group>('GroupService', 'AddMember', req),
   removeMember: (req: T.RemoveMemberRequest) =>

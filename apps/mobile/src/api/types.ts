@@ -169,6 +169,10 @@ export interface RevokeGroupInviteRequest {
   token: string;
 }
 export type RevokeGroupInviteResponse = Record<string, never>;
+export interface DeleteGroupRequest {
+  groupId: string;
+}
+export type DeleteGroupResponse = Record<string, never>;
 export interface GetInviteRequest {
   token: string;
 }
@@ -655,6 +659,7 @@ export type NotificationType =
   | 'friend_request'
   | 'friend_accepted'
   | 'group_joined'
+  | 'group_deleted'
   | 'receipt_parsed'
   | 'receipt_finalized'
   | 'expense_added'

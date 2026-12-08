@@ -154,6 +154,20 @@ export default function GroupDetailScreen() {
     onError: (e) => setActionError(errorMessage(e)),
   });
 
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteGroup = useMutation({
+    mutationFn: () => GroupApi.remove({ groupId }),
+    onMutate: () => setDeleteError(null),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.groups });
+      void qc.invalidateQueries({ queryKey: qk.myBalances });
+      qc.removeQueries({ queryKey: qk.group(groupId) });
+      router.replace('/');
+    },
+    // Shown next to the button: the page banner is scrolled out of view down here.
+    onError: (e) => setDeleteError(errorMessage(e)),
+  });
+
   const settle = useMutation({
     mutationFn: (t: Transfer) =>
       BalanceApi.settleUp({ groupId, fromUserId: t.fromUserId, toUserId: t.toUserId, amountCents: t.amountCents }),
@@ -556,7 +570,26 @@ export default function GroupDetailScreen() {
         <Txt variant="small">New links are valid for 72 hours with unlimited uses.</Txt>
       </Card>
 
-      {isOwner ? null : (
+      {isOwner ? (
+        <>
+          <Button
+            title="Delete group"
+            icon="trash-outline"
+            variant="danger"
+            loading={deleteGroup.isPending}
+            onPress={async () => {
+              const ok = await confirm(
+                'Delete group',
+                `Delete ${g.name} for all members? Receipts and expenses in it will no longer be available. Everyone has to be settled up first.`,
+                'Delete',
+                true,
+              );
+              if (ok) deleteGroup.mutate();
+            }}
+          />
+          {deleteError ? <Banner kind="error" message={deleteError} /> : null}
+        </>
+      ) : (
         <Button
           title="Leave group"
           icon="exit-outline"

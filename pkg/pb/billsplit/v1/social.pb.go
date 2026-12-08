@@ -1459,6 +1459,86 @@ func (*RevokeGroupInviteResponse) Descriptor() ([]byte, []int) {
 	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{25}
 }
 
+type DeleteGroupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteGroupRequest) Reset() {
+	*x = DeleteGroupRequest{}
+	mi := &file_billsplit_v1_social_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteGroupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteGroupRequest) ProtoMessage() {}
+
+func (x *DeleteGroupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billsplit_v1_social_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteGroupRequest.ProtoReflect.Descriptor instead.
+func (*DeleteGroupRequest) Descriptor() ([]byte, []int) {
+	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *DeleteGroupRequest) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+type DeleteGroupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteGroupResponse) Reset() {
+	*x = DeleteGroupResponse{}
+	mi := &file_billsplit_v1_social_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteGroupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteGroupResponse) ProtoMessage() {}
+
+func (x *DeleteGroupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billsplit_v1_social_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteGroupResponse.ProtoReflect.Descriptor instead.
+func (*DeleteGroupResponse) Descriptor() ([]byte, []int) {
+	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{27}
+}
+
 type GetInviteRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -1468,7 +1548,7 @@ type GetInviteRequest struct {
 
 func (x *GetInviteRequest) Reset() {
 	*x = GetInviteRequest{}
-	mi := &file_billsplit_v1_social_proto_msgTypes[26]
+	mi := &file_billsplit_v1_social_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1480,7 +1560,7 @@ func (x *GetInviteRequest) String() string {
 func (*GetInviteRequest) ProtoMessage() {}
 
 func (x *GetInviteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billsplit_v1_social_proto_msgTypes[26]
+	mi := &file_billsplit_v1_social_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1493,7 +1573,7 @@ func (x *GetInviteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInviteRequest.ProtoReflect.Descriptor instead.
 func (*GetInviteRequest) Descriptor() ([]byte, []int) {
-	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{26}
+	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetInviteRequest) GetToken() string {
@@ -1518,7 +1598,7 @@ type InvitePreview struct {
 
 func (x *InvitePreview) Reset() {
 	*x = InvitePreview{}
-	mi := &file_billsplit_v1_social_proto_msgTypes[27]
+	mi := &file_billsplit_v1_social_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1530,7 +1610,7 @@ func (x *InvitePreview) String() string {
 func (*InvitePreview) ProtoMessage() {}
 
 func (x *InvitePreview) ProtoReflect() protoreflect.Message {
-	mi := &file_billsplit_v1_social_proto_msgTypes[27]
+	mi := &file_billsplit_v1_social_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1543,7 +1623,7 @@ func (x *InvitePreview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvitePreview.ProtoReflect.Descriptor instead.
 func (*InvitePreview) Descriptor() ([]byte, []int) {
-	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{27}
+	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *InvitePreview) GetKind() InviteKind {
@@ -1604,7 +1684,7 @@ type JoinGroupRequest struct {
 
 func (x *JoinGroupRequest) Reset() {
 	*x = JoinGroupRequest{}
-	mi := &file_billsplit_v1_social_proto_msgTypes[28]
+	mi := &file_billsplit_v1_social_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1616,7 +1696,7 @@ func (x *JoinGroupRequest) String() string {
 func (*JoinGroupRequest) ProtoMessage() {}
 
 func (x *JoinGroupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_billsplit_v1_social_proto_msgTypes[28]
+	mi := &file_billsplit_v1_social_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1629,7 +1709,7 @@ func (x *JoinGroupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinGroupRequest.ProtoReflect.Descriptor instead.
 func (*JoinGroupRequest) Descriptor() ([]byte, []int) {
-	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{28}
+	return file_billsplit_v1_social_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *JoinGroupRequest) GetToken() string {
@@ -1723,7 +1803,10 @@ const file_billsplit_v1_social_proto_rawDesc = "" +
 	"\ainvites\x18\x01 \x03(\v2\x18.billsplit.v1.InviteLinkR\ainvites\"0\n" +
 	"\x18RevokeGroupInviteRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"\x1b\n" +
-	"\x19RevokeGroupInviteResponse\"(\n" +
+	"\x19RevokeGroupInviteResponse\"/\n" +
+	"\x12DeleteGroupRequest\x12\x19\n" +
+	"\bgroup_id\x18\x01 \x01(\tR\agroupId\"\x15\n" +
+	"\x13DeleteGroupResponse\"(\n" +
 	"\x10GetInviteRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"\x80\x02\n" +
 	"\rInvitePreview\x12,\n" +
@@ -1754,12 +1837,13 @@ const file_billsplit_v1_social_proto_rawDesc = "" +
 	"\x14RespondFriendRequest\x12).billsplit.v1.RespondFriendRequestRequest\x1a\x14.billsplit.v1.Friend\x12U\n" +
 	"\fRemoveFriend\x12!.billsplit.v1.RemoveFriendRequest\x1a\".billsplit.v1.RemoveFriendResponse\x12W\n" +
 	"\x12CreateFriendInvite\x12'.billsplit.v1.CreateFriendInviteRequest\x1a\x18.billsplit.v1.InviteLink\x12S\n" +
-	"\x12AcceptFriendInvite\x12'.billsplit.v1.AcceptFriendInviteRequest\x1a\x14.billsplit.v1.Friend2\xe7\x06\n" +
+	"\x12AcceptFriendInvite\x12'.billsplit.v1.AcceptFriendInviteRequest\x1a\x14.billsplit.v1.Friend2\xbb\a\n" +
 	"\fGroupService\x12D\n" +
 	"\vCreateGroup\x12 .billsplit.v1.CreateGroupRequest\x1a\x13.billsplit.v1.Group\x12>\n" +
 	"\bGetGroup\x12\x1d.billsplit.v1.GetGroupRequest\x1a\x13.billsplit.v1.Group\x12U\n" +
 	"\fListMyGroups\x12!.billsplit.v1.ListMyGroupsRequest\x1a\".billsplit.v1.ListMyGroupsResponse\x12D\n" +
-	"\vUpdateGroup\x12 .billsplit.v1.UpdateGroupRequest\x1a\x13.billsplit.v1.Group\x12@\n" +
+	"\vUpdateGroup\x12 .billsplit.v1.UpdateGroupRequest\x1a\x13.billsplit.v1.Group\x12R\n" +
+	"\vDeleteGroup\x12 .billsplit.v1.DeleteGroupRequest\x1a!.billsplit.v1.DeleteGroupResponse\x12@\n" +
 	"\tAddMember\x12\x1e.billsplit.v1.AddMemberRequest\x1a\x13.billsplit.v1.Group\x12F\n" +
 	"\fRemoveMember\x12!.billsplit.v1.RemoveMemberRequest\x1a\x13.billsplit.v1.Group\x12U\n" +
 	"\x11CreateGroupInvite\x12&.billsplit.v1.CreateGroupInviteRequest\x1a\x18.billsplit.v1.InviteLink\x12a\n" +
@@ -1781,7 +1865,7 @@ func file_billsplit_v1_social_proto_rawDescGZIP() []byte {
 }
 
 var file_billsplit_v1_social_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_billsplit_v1_social_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_billsplit_v1_social_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_billsplit_v1_social_proto_goTypes = []any{
 	(FriendStatus)(0),                   // 0: billsplit.v1.FriendStatus
 	(InviteKind)(0),                     // 1: billsplit.v1.InviteKind
@@ -1811,24 +1895,26 @@ var file_billsplit_v1_social_proto_goTypes = []any{
 	(*ListGroupInvitesResponse)(nil),    // 25: billsplit.v1.ListGroupInvitesResponse
 	(*RevokeGroupInviteRequest)(nil),    // 26: billsplit.v1.RevokeGroupInviteRequest
 	(*RevokeGroupInviteResponse)(nil),   // 27: billsplit.v1.RevokeGroupInviteResponse
-	(*GetInviteRequest)(nil),            // 28: billsplit.v1.GetInviteRequest
-	(*InvitePreview)(nil),               // 29: billsplit.v1.InvitePreview
-	(*JoinGroupRequest)(nil),            // 30: billsplit.v1.JoinGroupRequest
-	(*timestamppb.Timestamp)(nil),       // 31: google.protobuf.Timestamp
-	(*PaymentHandles)(nil),              // 32: billsplit.v1.PaymentHandles
+	(*DeleteGroupRequest)(nil),          // 28: billsplit.v1.DeleteGroupRequest
+	(*DeleteGroupResponse)(nil),         // 29: billsplit.v1.DeleteGroupResponse
+	(*GetInviteRequest)(nil),            // 30: billsplit.v1.GetInviteRequest
+	(*InvitePreview)(nil),               // 31: billsplit.v1.InvitePreview
+	(*JoinGroupRequest)(nil),            // 32: billsplit.v1.JoinGroupRequest
+	(*timestamppb.Timestamp)(nil),       // 33: google.protobuf.Timestamp
+	(*PaymentHandles)(nil),              // 34: billsplit.v1.PaymentHandles
 }
 var file_billsplit_v1_social_proto_depIdxs = []int32{
 	0,  // 0: billsplit.v1.Friend.status:type_name -> billsplit.v1.FriendStatus
-	31, // 1: billsplit.v1.Friend.since:type_name -> google.protobuf.Timestamp
-	32, // 2: billsplit.v1.Friend.payment:type_name -> billsplit.v1.PaymentHandles
+	33, // 1: billsplit.v1.Friend.since:type_name -> google.protobuf.Timestamp
+	34, // 2: billsplit.v1.Friend.payment:type_name -> billsplit.v1.PaymentHandles
 	2,  // 3: billsplit.v1.ListFriendsResponse.friends:type_name -> billsplit.v1.Friend
 	2,  // 4: billsplit.v1.ListFriendRequestsResponse.incoming:type_name -> billsplit.v1.Friend
 	2,  // 5: billsplit.v1.ListFriendRequestsResponse.outgoing:type_name -> billsplit.v1.Friend
 	1,  // 6: billsplit.v1.InviteLink.kind:type_name -> billsplit.v1.InviteKind
-	31, // 7: billsplit.v1.InviteLink.expires_at:type_name -> google.protobuf.Timestamp
-	32, // 8: billsplit.v1.GroupMember.payment:type_name -> billsplit.v1.PaymentHandles
+	33, // 7: billsplit.v1.InviteLink.expires_at:type_name -> google.protobuf.Timestamp
+	34, // 8: billsplit.v1.GroupMember.payment:type_name -> billsplit.v1.PaymentHandles
 	14, // 9: billsplit.v1.Group.members:type_name -> billsplit.v1.GroupMember
-	31, // 10: billsplit.v1.Group.created_at:type_name -> google.protobuf.Timestamp
+	33, // 10: billsplit.v1.Group.created_at:type_name -> google.protobuf.Timestamp
 	15, // 11: billsplit.v1.ListMyGroupsResponse.groups:type_name -> billsplit.v1.Group
 	11, // 12: billsplit.v1.ListGroupInvitesResponse.invites:type_name -> billsplit.v1.InviteLink
 	1,  // 13: billsplit.v1.InvitePreview.kind:type_name -> billsplit.v1.InviteKind
@@ -1843,33 +1929,35 @@ var file_billsplit_v1_social_proto_depIdxs = []int32{
 	17, // 22: billsplit.v1.GroupService.GetGroup:input_type -> billsplit.v1.GetGroupRequest
 	18, // 23: billsplit.v1.GroupService.ListMyGroups:input_type -> billsplit.v1.ListMyGroupsRequest
 	20, // 24: billsplit.v1.GroupService.UpdateGroup:input_type -> billsplit.v1.UpdateGroupRequest
-	21, // 25: billsplit.v1.GroupService.AddMember:input_type -> billsplit.v1.AddMemberRequest
-	22, // 26: billsplit.v1.GroupService.RemoveMember:input_type -> billsplit.v1.RemoveMemberRequest
-	23, // 27: billsplit.v1.GroupService.CreateGroupInvite:input_type -> billsplit.v1.CreateGroupInviteRequest
-	24, // 28: billsplit.v1.GroupService.ListGroupInvites:input_type -> billsplit.v1.ListGroupInvitesRequest
-	26, // 29: billsplit.v1.GroupService.RevokeGroupInvite:input_type -> billsplit.v1.RevokeGroupInviteRequest
-	28, // 30: billsplit.v1.GroupService.GetInvite:input_type -> billsplit.v1.GetInviteRequest
-	30, // 31: billsplit.v1.GroupService.JoinGroup:input_type -> billsplit.v1.JoinGroupRequest
-	4,  // 32: billsplit.v1.FriendService.ListFriends:output_type -> billsplit.v1.ListFriendsResponse
-	6,  // 33: billsplit.v1.FriendService.ListFriendRequests:output_type -> billsplit.v1.ListFriendRequestsResponse
-	2,  // 34: billsplit.v1.FriendService.SendFriendRequest:output_type -> billsplit.v1.Friend
-	2,  // 35: billsplit.v1.FriendService.RespondFriendRequest:output_type -> billsplit.v1.Friend
-	10, // 36: billsplit.v1.FriendService.RemoveFriend:output_type -> billsplit.v1.RemoveFriendResponse
-	11, // 37: billsplit.v1.FriendService.CreateFriendInvite:output_type -> billsplit.v1.InviteLink
-	2,  // 38: billsplit.v1.FriendService.AcceptFriendInvite:output_type -> billsplit.v1.Friend
-	15, // 39: billsplit.v1.GroupService.CreateGroup:output_type -> billsplit.v1.Group
-	15, // 40: billsplit.v1.GroupService.GetGroup:output_type -> billsplit.v1.Group
-	19, // 41: billsplit.v1.GroupService.ListMyGroups:output_type -> billsplit.v1.ListMyGroupsResponse
-	15, // 42: billsplit.v1.GroupService.UpdateGroup:output_type -> billsplit.v1.Group
-	15, // 43: billsplit.v1.GroupService.AddMember:output_type -> billsplit.v1.Group
-	15, // 44: billsplit.v1.GroupService.RemoveMember:output_type -> billsplit.v1.Group
-	11, // 45: billsplit.v1.GroupService.CreateGroupInvite:output_type -> billsplit.v1.InviteLink
-	25, // 46: billsplit.v1.GroupService.ListGroupInvites:output_type -> billsplit.v1.ListGroupInvitesResponse
-	27, // 47: billsplit.v1.GroupService.RevokeGroupInvite:output_type -> billsplit.v1.RevokeGroupInviteResponse
-	29, // 48: billsplit.v1.GroupService.GetInvite:output_type -> billsplit.v1.InvitePreview
-	15, // 49: billsplit.v1.GroupService.JoinGroup:output_type -> billsplit.v1.Group
-	32, // [32:50] is the sub-list for method output_type
-	14, // [14:32] is the sub-list for method input_type
+	28, // 25: billsplit.v1.GroupService.DeleteGroup:input_type -> billsplit.v1.DeleteGroupRequest
+	21, // 26: billsplit.v1.GroupService.AddMember:input_type -> billsplit.v1.AddMemberRequest
+	22, // 27: billsplit.v1.GroupService.RemoveMember:input_type -> billsplit.v1.RemoveMemberRequest
+	23, // 28: billsplit.v1.GroupService.CreateGroupInvite:input_type -> billsplit.v1.CreateGroupInviteRequest
+	24, // 29: billsplit.v1.GroupService.ListGroupInvites:input_type -> billsplit.v1.ListGroupInvitesRequest
+	26, // 30: billsplit.v1.GroupService.RevokeGroupInvite:input_type -> billsplit.v1.RevokeGroupInviteRequest
+	30, // 31: billsplit.v1.GroupService.GetInvite:input_type -> billsplit.v1.GetInviteRequest
+	32, // 32: billsplit.v1.GroupService.JoinGroup:input_type -> billsplit.v1.JoinGroupRequest
+	4,  // 33: billsplit.v1.FriendService.ListFriends:output_type -> billsplit.v1.ListFriendsResponse
+	6,  // 34: billsplit.v1.FriendService.ListFriendRequests:output_type -> billsplit.v1.ListFriendRequestsResponse
+	2,  // 35: billsplit.v1.FriendService.SendFriendRequest:output_type -> billsplit.v1.Friend
+	2,  // 36: billsplit.v1.FriendService.RespondFriendRequest:output_type -> billsplit.v1.Friend
+	10, // 37: billsplit.v1.FriendService.RemoveFriend:output_type -> billsplit.v1.RemoveFriendResponse
+	11, // 38: billsplit.v1.FriendService.CreateFriendInvite:output_type -> billsplit.v1.InviteLink
+	2,  // 39: billsplit.v1.FriendService.AcceptFriendInvite:output_type -> billsplit.v1.Friend
+	15, // 40: billsplit.v1.GroupService.CreateGroup:output_type -> billsplit.v1.Group
+	15, // 41: billsplit.v1.GroupService.GetGroup:output_type -> billsplit.v1.Group
+	19, // 42: billsplit.v1.GroupService.ListMyGroups:output_type -> billsplit.v1.ListMyGroupsResponse
+	15, // 43: billsplit.v1.GroupService.UpdateGroup:output_type -> billsplit.v1.Group
+	29, // 44: billsplit.v1.GroupService.DeleteGroup:output_type -> billsplit.v1.DeleteGroupResponse
+	15, // 45: billsplit.v1.GroupService.AddMember:output_type -> billsplit.v1.Group
+	15, // 46: billsplit.v1.GroupService.RemoveMember:output_type -> billsplit.v1.Group
+	11, // 47: billsplit.v1.GroupService.CreateGroupInvite:output_type -> billsplit.v1.InviteLink
+	25, // 48: billsplit.v1.GroupService.ListGroupInvites:output_type -> billsplit.v1.ListGroupInvitesResponse
+	27, // 49: billsplit.v1.GroupService.RevokeGroupInvite:output_type -> billsplit.v1.RevokeGroupInviteResponse
+	31, // 50: billsplit.v1.GroupService.GetInvite:output_type -> billsplit.v1.InvitePreview
+	15, // 51: billsplit.v1.GroupService.JoinGroup:output_type -> billsplit.v1.Group
+	33, // [33:52] is the sub-list for method output_type
+	14, // [14:33] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
 	14, // [14:14] is the sub-list for extension extendee
 	0,  // [0:14] is the sub-list for field type_name
@@ -1887,7 +1975,7 @@ func file_billsplit_v1_social_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_billsplit_v1_social_proto_rawDesc), len(file_billsplit_v1_social_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   29,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -16,6 +16,7 @@ const ICONS: Record<string, IconName> = {
   friend_request: 'person-add-outline',
   friend_accepted: 'people-outline',
   group_joined: 'people-circle-outline',
+  group_deleted: 'trash-outline',
   receipt_parsed: 'receipt-outline',
   receipt_finalized: 'lock-closed-outline',
   expense_added: 'cash-outline',

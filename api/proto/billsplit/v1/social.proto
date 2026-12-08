@@ -26,6 +26,8 @@ service GroupService {
   rpc GetGroup(GetGroupRequest) returns (Group);
   rpc ListMyGroups(ListMyGroupsRequest) returns (ListMyGroupsResponse);
   rpc UpdateGroup(UpdateGroupRequest) returns (Group);
+  // Owner only, once every member is settled up. Removes the group for everyone.
+  rpc DeleteGroup(DeleteGroupRequest) returns (DeleteGroupResponse);
   // Only friends can be added directly; others join through an invite link.
   rpc AddMember(AddMemberRequest) returns (Group);
   rpc RemoveMember(RemoveMemberRequest) returns (Group);
@@ -146,6 +148,9 @@ message ListGroupInvitesResponse { repeated InviteLink invites = 1; } // active 
 
 message RevokeGroupInviteRequest { string token = 1; }
 message RevokeGroupInviteResponse {}
+
+message DeleteGroupRequest { string group_id = 1; }
+message DeleteGroupResponse {}
 
 message GetInviteRequest { string token = 1; }
 

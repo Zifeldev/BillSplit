@@ -38,6 +38,9 @@ type GroupRepository interface {
 	Update(ctx context.Context, g *domain.Group) error
 	AddMember(ctx context.Context, groupID, userID, role string) error
 	RemoveMember(ctx context.Context, groupID, userID string) error
+	// Delete marks the group deleted and drops its members and invites; call it
+	// inside a transaction. ErrNotFound if it is missing or already deleted.
+	Delete(ctx context.Context, groupID string) error
 }
 
 type InviteRepository interface {
@@ -208,6 +211,19 @@ func (r *PGGroupRepo) AddMember(ctx context.Context, groupID, userID, role strin
 func (r *PGGroupRepo) RemoveMember(ctx context.Context, groupID, userID string) error {
 	return postgres.Affected(r.Q(ctx).Exec(ctx,
 		`DELETE FROM group_members WHERE group_id = $1 AND user_id = $2`, groupID, userID))
+}
+
+func (r *PGGroupRepo) Delete(ctx context.Context, groupID string) error {
+	q := r.Q(ctx)
+	if err := postgres.Affected(q.Exec(ctx,
+		`UPDATE groups SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`, groupID)); err != nil {
+		return err
+	}
+	if _, err := q.Exec(ctx, `DELETE FROM invites WHERE group_id = $1`, groupID); err != nil {
+		return postgres.MapErr(err)
+	}
+	_, err := q.Exec(ctx, `DELETE FROM group_members WHERE group_id = $1`, groupID)
+	return postgres.MapErr(err)
 }
 
 type PGInviteRepo struct{ postgres.DB }

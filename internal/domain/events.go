@@ -66,6 +66,7 @@ const (
 	NotifyFriendRequest     = "friend_request"
 	NotifyFriendAccepted    = "friend_accepted"
 	NotifyGroupJoined       = "group_joined"
+	NotifyGroupDeleted      = "group_deleted"
 	NotifyReceiptParsed     = "receipt_parsed"
 	NotifyReceiptFinalized  = "receipt_finalized"
 	NotifyExpenseAdded      = "expense_added"

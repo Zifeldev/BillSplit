@@ -357,6 +357,7 @@ const (
 	GroupService_GetGroup_FullMethodName          = "/billsplit.v1.GroupService/GetGroup"
 	GroupService_ListMyGroups_FullMethodName      = "/billsplit.v1.GroupService/ListMyGroups"
 	GroupService_UpdateGroup_FullMethodName       = "/billsplit.v1.GroupService/UpdateGroup"
+	GroupService_DeleteGroup_FullMethodName       = "/billsplit.v1.GroupService/DeleteGroup"
 	GroupService_AddMember_FullMethodName         = "/billsplit.v1.GroupService/AddMember"
 	GroupService_RemoveMember_FullMethodName      = "/billsplit.v1.GroupService/RemoveMember"
 	GroupService_CreateGroupInvite_FullMethodName = "/billsplit.v1.GroupService/CreateGroupInvite"
@@ -374,6 +375,8 @@ type GroupServiceClient interface {
 	GetGroup(ctx context.Context, in *GetGroupRequest, opts ...grpc.CallOption) (*Group, error)
 	ListMyGroups(ctx context.Context, in *ListMyGroupsRequest, opts ...grpc.CallOption) (*ListMyGroupsResponse, error)
 	UpdateGroup(ctx context.Context, in *UpdateGroupRequest, opts ...grpc.CallOption) (*Group, error)
+	// Owner only, once every member is settled up. Removes the group for everyone.
+	DeleteGroup(ctx context.Context, in *DeleteGroupRequest, opts ...grpc.CallOption) (*DeleteGroupResponse, error)
 	// Only friends can be added directly; others join through an invite link.
 	AddMember(ctx context.Context, in *AddMemberRequest, opts ...grpc.CallOption) (*Group, error)
 	RemoveMember(ctx context.Context, in *RemoveMemberRequest, opts ...grpc.CallOption) (*Group, error)
@@ -428,6 +431,16 @@ func (c *groupServiceClient) UpdateGroup(ctx context.Context, in *UpdateGroupReq
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Group)
 	err := c.cc.Invoke(ctx, GroupService_UpdateGroup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupServiceClient) DeleteGroup(ctx context.Context, in *DeleteGroupRequest, opts ...grpc.CallOption) (*DeleteGroupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteGroupResponse)
+	err := c.cc.Invoke(ctx, GroupService_DeleteGroup_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -512,6 +525,8 @@ type GroupServiceServer interface {
 	GetGroup(context.Context, *GetGroupRequest) (*Group, error)
 	ListMyGroups(context.Context, *ListMyGroupsRequest) (*ListMyGroupsResponse, error)
 	UpdateGroup(context.Context, *UpdateGroupRequest) (*Group, error)
+	// Owner only, once every member is settled up. Removes the group for everyone.
+	DeleteGroup(context.Context, *DeleteGroupRequest) (*DeleteGroupResponse, error)
 	// Only friends can be added directly; others join through an invite link.
 	AddMember(context.Context, *AddMemberRequest) (*Group, error)
 	RemoveMember(context.Context, *RemoveMemberRequest) (*Group, error)
@@ -543,6 +558,9 @@ func (UnimplementedGroupServiceServer) ListMyGroups(context.Context, *ListMyGrou
 }
 func (UnimplementedGroupServiceServer) UpdateGroup(context.Context, *UpdateGroupRequest) (*Group, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateGroup not implemented")
+}
+func (UnimplementedGroupServiceServer) DeleteGroup(context.Context, *DeleteGroupRequest) (*DeleteGroupResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteGroup not implemented")
 }
 func (UnimplementedGroupServiceServer) AddMember(context.Context, *AddMemberRequest) (*Group, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddMember not implemented")
@@ -654,6 +672,24 @@ func _GroupService_UpdateGroup_Handler(srv interface{}, ctx context.Context, dec
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(GroupServiceServer).UpdateGroup(ctx, req.(*UpdateGroupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GroupService_DeleteGroup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteGroupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServiceServer).DeleteGroup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GroupService_DeleteGroup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServiceServer).DeleteGroup(ctx, req.(*DeleteGroupRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -806,6 +842,10 @@ var GroupService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateGroup",
 			Handler:    _GroupService_UpdateGroup_Handler,
+		},
+		{
+			MethodName: "DeleteGroup",
+			Handler:    _GroupService_DeleteGroup_Handler,
 		},
 		{
 			MethodName: "AddMember",

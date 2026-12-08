@@ -104,6 +104,13 @@ func (h *Handler) UpdateGroup(ctx context.Context, req *pb.UpdateGroupRequest) (
 	return h.group(ctx)(h.svc.UpdateGroup(ctx, req.GetGroupId(), req.GetName(), req.GetCurrency()))
 }
 
+func (h *Handler) DeleteGroup(ctx context.Context, req *pb.DeleteGroupRequest) (*pb.DeleteGroupResponse, error) {
+	if err := h.svc.DeleteGroup(ctx, req.GetGroupId()); err != nil {
+		return nil, grpcx.ToStatus(ctx, err)
+	}
+	return &pb.DeleteGroupResponse{}, nil
+}
+
 func (h *Handler) AddMember(ctx context.Context, req *pb.AddMemberRequest) (*pb.Group, error) {
 	return h.group(ctx)(h.svc.AddMember(ctx, req.GetGroupId(), req.GetUserId()))
 }

@@ -544,6 +544,43 @@ func (s *Service) RemoveMember(ctx context.Context, groupID, userID string) (*Gr
 	return s.GetGroup(ctx, groupID)
 }
 
+// DeleteGroup deletes a group for everyone. Only the owner can do it, and only
+// once every member is settled up, so no debt silently disappears.
+func (s *Service) DeleteGroup(ctx context.Context, groupID string) error {
+	uid, _ := auth.UserID(ctx)
+	g, err := s.GetGroup(ctx, groupID)
+	if err != nil {
+		return err
+	}
+	if g.OwnerID != uid {
+		return fmt.Errorf("%w: only the owner can delete the group", domain.ErrForbidden)
+	}
+	for _, m := range g.Members {
+		net, err := s.split.MemberBalance(ctx, groupID, m.UserID)
+		if err != nil {
+			return err
+		}
+		if net != 0 {
+			return fmt.Errorf("%w: settle up all balances before deleting the group", domain.ErrFailedPrecondition)
+		}
+	}
+	err = s.tx.WithinTx(ctx, func(ctx context.Context) error {
+		if err := s.groups.Delete(ctx, groupID); err != nil {
+			return err
+		}
+		// No group_id in data: the group can't be opened anymore.
+		return s.notify(ctx, groupID, domain.NotificationEvent{
+			UserIDs: others(g.Group, uid), Type: domain.NotifyGroupDeleted,
+			Title: g.Name, Body: s.nameOf(ctx, uid) + " deleted " + g.Name,
+		})
+	})
+	if err != nil {
+		return err
+	}
+	s.invalidate(ctx, groupID)
+	return nil
+}
+
 func (s *Service) CreateGroupInvite(ctx context.Context, groupID string, ttlHours, maxUses int32) (*domain.Invite, error) {
 	uid, _ := auth.UserID(ctx)
 	if _, err := s.GetGroup(ctx, groupID); err != nil {

@@ -20,6 +20,7 @@ import (
 	"github.com/Zifeldev/Billsplit/internal/platform/postgres"
 	"github.com/Zifeldev/Billsplit/internal/platform/testutil"
 	"github.com/Zifeldev/Billsplit/migrations"
+	ipb "github.com/Zifeldev/Billsplit/pkg/pb/billsplit/internalapi/v1"
 )
 
 func newPool(t *testing.T) *pgxpool.Pool {
@@ -355,5 +356,85 @@ func TestNotificationSharesTransaction(t *testing.T) {
 	}
 	if _, err := NewFriendRepo(pool).Get(context.Background(), alice.ID, bob.ID); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("friend request must be rolled back, got %v", err)
+	}
+}
+
+// fakeSplit reports per-member balances keyed by user id.
+type fakeSplit map[string]int64
+
+func (f fakeSplit) MemberBalance(_ context.Context, _, userID string) (int64, error) {
+	return f[userID], nil
+}
+func (fakeSplit) GroupHasActivity(context.Context, string) (bool, error) { return false, nil }
+func (fakeSplit) UserTotals(context.Context, string, string) (int64, int64, error) {
+	return 0, 0, nil
+}
+func (fakeSplit) ReceiptImage(context.Context, string) (*ipb.ReceiptImage, error) {
+	return nil, domain.ErrNotFound
+}
+
+func TestDeleteGroup(t *testing.T) {
+	// Arrange
+	pool := newPool(t)
+	alice := clients.UserInfo{ID: uuid.NewString(), Name: "Alice", Email: "alice@x.com"}
+	bob := clients.UserInfo{ID: uuid.NewString(), Name: "Bob", Email: "bob@x.com"}
+	balances := fakeSplit{}
+	svc := NewService(NewFriendRepo(pool), NewGroupRepo(pool), NewInviteRepo(pool), postgres.NewTxManager(pool),
+		fakeUsers{alice.ID: alice, bob.ID: bob}, balances, usdOnly{}, noCache{}, time.Minute, LinkBuilder{}, outbox.NewPublisher(pool))
+	as := func(u clients.UserInfo) context.Context { return auth.WithUserID(context.Background(), u.ID) }
+	if _, err := svc.SendFriendRequest(as(alice), "bob@x.com"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RespondFriendRequest(as(bob), alice.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	g, err := svc.CreateGroup(as(alice), "Trip", "", []string{bob.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv, err := svc.CreateGroupInvite(as(alice), g.ID, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Act + Assert: only the owner may delete.
+	if err := svc.DeleteGroup(as(bob), g.ID); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("member delete: want ErrForbidden, got %v", err)
+	}
+	// Unsettled balances block the delete.
+	balances[bob.ID] = -1500
+	if err := svc.DeleteGroup(as(alice), g.ID); !errors.Is(err, domain.ErrFailedPrecondition) {
+		t.Fatalf("unsettled delete: want ErrFailedPrecondition, got %v", err)
+	}
+	balances[bob.ID] = 0
+	if err := svc.DeleteGroup(as(alice), g.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+
+	// The group is gone for everyone, its invite is dead, and the name stays for history.
+	for _, u := range []clients.UserInfo{alice, bob} {
+		if _, err := svc.GetGroup(as(u), g.ID); !errors.Is(err, domain.ErrNotFound) {
+			t.Fatalf("GetGroup after delete: want ErrNotFound, got %v", err)
+		}
+		if gs, err := svc.ListMyGroups(as(u)); err != nil || len(gs) != 0 {
+			t.Fatalf("ListMyGroups after delete = %v %v", gs, err)
+		}
+	}
+	if _, err := svc.PreviewInvite(context.Background(), inv.Token); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("invite after delete: want ErrNotFound, got %v", err)
+	}
+	if d, err := svc.Directory(context.Background(), g.ID); err != nil || d.Name != "Trip" || len(d.Members) != 0 {
+		t.Fatalf("Directory after delete = %+v %v", d, err)
+	}
+	if err := svc.DeleteGroup(as(alice), g.ID); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("second delete: want ErrNotFound, got %v", err)
+	}
+
+	// Bob is told; the notification carries no group link (it would 404).
+	evs := outboxEvents(t, pool)
+	last := evs[len(evs)-1]
+	if last.Type != domain.NotifyGroupDeleted || last.Body != "Alice deleted Trip" ||
+		len(last.UserIDs) != 1 || last.UserIDs[0] != bob.ID || last.Data["group_id"] != "" {
+		t.Fatalf("delete notification = %+v", last)
 	}
 }
