@@ -41,3 +41,6 @@ node_modules/
 .DS_Store
 *.log
 *.tgz
+
+# Local Claude Code settings
+.claude/

@@ -1,158 +1,160 @@
 # Billsplit
 
-Разделение чеков между друзьями и учёт личных финансов.
+**English** · [Русский](README.ru.md)
 
-- **Bill split:** фото чека → OCR → позиции → каждый участник группы отмечает, что брал → честный расчёт с налогом и чаевыми → долги и минимальный набор переводов. Чек может быть в любой валюте, долги считаются в валюте группы по курсу на дату покупки.
-- **Друзья и группы:** заявки в друзья по email, личная ссылка-приглашение, ссылки-приглашения в группу (со сроком жизни и лимитом использований). В группу напрямую можно добавить только друга.
-- **Расходы без чека:** аренда, такси, Airbnb делятся поровну, в процентах, точными суммами или по долям.
-- **Возврат долгов:** кнопки «Pay with Venmo / PayPal / Zelle» по ник-неймам получателя. Погашение может отметить любая сторона: должник («я заплатил») или кредитор («получил»).
-- **Финансы:** импорт выписки (CSV/OFX) → автокатегоризация → бюджеты, цели, дашборд в домашней валюте (правило 50/30/20, прогноз расходов, подсказки).
-- **Инвестиции:** депозиты (ставка, капитализация, срок, ежемесячные пополнения, эффективная ставка, сумма к концу срока) и позиции в акциях/ETF/крипте/золоте по живым котировкам Yahoo Finance. Портфель в домашней валюте, история за год, доли, тренды рынка (S&P 500, Nasdaq, BTC, ETH, золото, USD/KZT, EUR/USD + свои тикеры). Калькуляторы: депозит, сложный процент с инфляцией и комиссией фонда, кредит (аннуитет и дифференцированный).
-- **Совместный разбор чека в реальном времени:** когда несколько человек открыли один чек, отметки появляются у всех сразу без перезагрузки («Bob took Margherita», подсветка позиции), видно, кто ещё сейчас в чеке.
-- **Капитал (net worth):** счета вручную (карты, наличные, сбережения, кредитки, кредиты, имущество) + инвестиции + долги с друзьями одной цифрой, ежедневная история и изменение за 30 дней.
-- **Цели, привязанные к вкладу:** прогресс цели идёт от стоимости депозита/актива, для депозита — месяц, когда цель будет достигнута.
-- **Прогноз на конец месяца:** фактический поток до сегодня + ожидаемые доходы/расходы по вашему паттерну за последние 3 месяца, баланс на последний день, ближайшие подписки.
-- **Экспорт:** отчёт за месяц и отчёт по капиталу/портфелю в PDF (с графиками, кириллица) и CSV для Excel.
-- **Подписки и регулярные платежи** определяются автоматически по выпискам (неделя/месяц/год). Накануне списания приходит напоминание.
-- **Уведомления:** inbox в приложении и push через Expo: заявки в друзья, новый участник группы, чек распознан, «ты должен $X», погашение, скорое списание.
-- **Клиент:** Expo (iOS, Android, Web из одного кода), см. [apps/mobile/README.md](apps/mobile/README.md).
+Split receipts with friends and keep track of your personal finances.
 
-## Архитектура
+- **Bill split:** receipt photo → OCR → line items → each group member taps what they had → fair split including tax and tip → debts and a minimal set of transfers. A receipt can be in any currency; debts are calculated in the group currency at the rate on the purchase date.
+- **Friends and groups:** friend requests by email, a personal invite link, group invite links (with a lifetime and a usage limit). Only friends can be added to a group directly.
+- **Expenses without a receipt:** rent, taxis, Airbnb split equally, by percentage, by exact amounts or by shares.
+- **Paying back:** "Pay with Venmo / PayPal / Zelle" buttons using the recipient's handles. Either side can mark a debt as settled: the debtor ("I paid") or the creditor ("received").
+- **Finance:** bank statement import (CSV/OFX) → auto-categorization → budgets, goals, a dashboard in your home currency (50/30/20 rule, spending forecast, insights).
+- **Investments:** deposits (rate, capitalization, term, monthly top-ups, effective rate, amount at maturity) and positions in stocks/ETFs/crypto/gold with live Yahoo Finance quotes. Portfolio in your home currency, one-year history, allocation, market trends (S&P 500, Nasdaq, BTC, ETH, gold, USD/KZT, EUR/USD + your own tickers). Calculators: deposit, compound interest with inflation and fund fees, loan (annuity and differentiated).
+- **Real-time collaborative receipt splitting:** when several people have the same receipt open, everyone sees claims instantly without reloading ("Bob took Margherita", the item is highlighted), and you can see who else is viewing the receipt.
+- **Net worth:** manual accounts (cards, cash, savings, credit cards, loans, property) + investments + debts with friends in one number, with daily history and the 30-day change.
+- **Goals linked to savings:** a goal's progress follows the value of a deposit/asset; for a deposit you also get the month the goal will be reached.
+- **End-of-month forecast:** actual cash flow to date + expected income/expenses based on your pattern over the last 3 months, the balance on the last day, upcoming subscriptions.
+- **Export:** monthly report and net worth/portfolio report as PDF (with charts and Cyrillic support) and CSV for Excel.
+- **Subscriptions and recurring payments** are detected automatically from statements (weekly/monthly/yearly). You get a reminder the day before a charge.
+- **Notifications:** an in-app inbox and push via Expo: friend requests, a new group member, receipt recognized, "you owe $X", settlement, upcoming charge.
+- **Client:** Expo (iOS, Android and Web from one codebase), see [apps/mobile/README.md](apps/mobile/README.md).
+
+## Architecture
 
 ```
  iOS / Android / Web (Expo)
           │ HTTP/JSON  POST /billsplit.v1.<Service>/<Method>
           ▼
- ┌──────────────────┐  JWT, rate limit, CORS, request-id, лимит тела запроса
- │     gateway      │  grpc-gateway → gRPC; передаёт x-user-id бэкендам
+ ┌──────────────────┐  JWT, rate limit, CORS, request-id, request body limit
+ │     gateway      │  grpc-gateway → gRPC; passes x-user-id to backends
  └──┬─────┬─────┬───┴──┐
     │gRPC │     │      │
-  auth  social split  finance        ← каждый со своей схемой Postgres
+  auth  social split  finance        ← each with its own Postgres schema
     ▲     ▲ │ ▲  │ ▲     ▲ │
-    └─────┴─┘ │  │ └─────┘ │          внутренние gRPC: UserDirectory, GroupDirectory, SplitInternal
+    └─────┴─┘ │  │ └─────┘ │          internal gRPC: UserDirectory, GroupDirectory, SplitInternal
               │  ▼ Kafka   ▼
               │ receipt.uploaded ──► ocr-worker ──► ocr (Python, RapidOCR)
-              └──────── receipt.parsed ◄──┘        └► OCR.space (запасной)
-                 receipt.finalized ──► finance (доля чека → личный расход)
-                 statement.uploaded ─► finance (импорт выписки)
+              └──────── receipt.parsed ◄──┘        └► OCR.space (fallback)
+                 receipt.finalized ──► finance (receipt share → personal expense)
+                 statement.uploaded ─► finance (statement import)
 ```
 
-| Сервис | Что делает | Данные |
+| Service | What it does | Data |
 |---|---|---|
-| `gateway` | единственная публичная точка входа (порт 8088) | — |
-| `auth` | регистрация, логин, JWT, профиль и домашняя валюта, справочник пользователей | схема `auth` |
-| `social` | друзья, группы, ссылки-приглашения | схема `social` |
-| `split` | чеки, клеймы, сплит, долги, погашения, балансы | схема `split` |
-| `finance` | транзакции, выписки, категории, бюджеты, цели, дашборд, подписки, напоминания | схема `finance` |
-| `notify` | inbox уведомлений, push через Expo, устройства | схема `notify` |
-| `ocr-worker` | распознавание чеков (Kafka consumer): RapidOCR → OCR.space → Claude vision | — |
-| `ocr` | Python + RapidOCR (модели PaddleOCR на ONNX Runtime) | — |
-| `web` | web-версия Expo-приложения (nginx) + `.well-known` для universal links | — |
+| `gateway` | the only public entry point (port 8088) | — |
+| `auth` | sign-up, login, JWT, profile and home currency, user directory | `auth` schema |
+| `social` | friends, groups, invite links | `social` schema |
+| `split` | receipts, claims, split, debts, settlements, balances | `split` schema |
+| `finance` | transactions, statements, categories, budgets, goals, dashboard, subscriptions, reminders | `finance` schema |
+| `notify` | notification inbox, push via Expo, devices | `notify` schema |
+| `ocr-worker` | receipt recognition (Kafka consumer): RapidOCR → OCR.space → Claude vision | — |
+| `ocr` | Python + RapidOCR (PaddleOCR models on ONNX Runtime) | — |
+| `web` | web build of the Expo app (nginx) + `.well-known` for universal links | — |
 
-Общий код лежит в `internal/platform`: конфиг, логгер (slog), метрики, Redis-кэш, Kafka, Postgres (пул, миграции по схемам, TxManager), gRPC-интерцепторы, rate limit, курсы валют.
+Shared code lives in `internal/platform`: config, logger (slog), metrics, Redis cache, Kafka, Postgres (pool, per-schema migrations, TxManager), gRPC interceptors, rate limiting, exchange rates.
 
-Внутри каждого сервиса используется repository pattern: `repository.go` (интерфейсы + реализация на pgx), `service.go` (бизнес-логика), `grpc.go` (транспорт).
+Each service uses the repository pattern: `repository.go` (interfaces + pgx implementation), `service.go` (business logic), `grpc.go` (transport).
 
-## Запуск
+## Running
 
-> Полная инструкция со всеми командами, адресами, запуском на телефоне и решением проблем: **[docs/RUNNING.md](docs/RUNNING.md)**.
+> Full guide with every command, address, running on a phone and troubleshooting: **[docs/RUNNING.md](docs/RUNNING.md)**.
 
 ```bash
-docker compose up -d --build              # бэкенд целиком
-cd apps/mobile && npm install && npx expo start   # клиент: w — web, QR — телефон
+docker compose up -d --build              # the whole backend
+cd apps/mobile && npm install && npx expo start   # client: w — web, QR — phone
 ```
 
-| Что | Адрес |
+| What | Address |
 |---|---|
-| Web-приложение | http://localhost:8081 |
+| Web app | http://localhost:8081 |
 | API (gateway) | http://localhost:8088 |
-| Grafana | http://localhost:3000 (admin/admin), дашборд **Billsplit Overview** |
+| Grafana | http://localhost:3000 (admin/admin), **Billsplit Overview** dashboard |
 | Prometheus | http://localhost:9090 |
 | Kafka UI | http://localhost:8085 |
 
-Переменные окружения описаны в `.env.example`. Запасной OCR включается ключом `OCRSPACE_API_KEY` (бесплатно на https://ocr.space/ocrapi).
+Environment variables are described in `.env.example`. The fallback OCR is enabled with an `OCRSPACE_API_KEY` key (free at https://ocr.space/ocrapi).
 
 ## API
 
-Каждый метод вызывается как `POST /billsplit.v1.<Service>/<Method>` с JSON-телом. Контракты лежат в `api/proto/billsplit/v1`.
+Every method is called as `POST /billsplit.v1.<Service>/<Method>` with a JSON body. Contracts live in `api/proto/billsplit/v1`.
 
 ```bash
 curl -s localhost:8088/billsplit.v1.AuthService/Register -d '{"email":"a@b.com","password":"password123","name":"Alice","currency":"USD"}'
 curl -s localhost:8088/billsplit.v1.GroupService/ListMyGroups -H "Authorization: Bearer $TOKEN" -d '{}'
 ```
 
-JSON-поля в camelCase, `int64` (все `*Cents`) приходят строками, `bytes` (фото, выписка) передаются в base64.
+JSON fields are camelCase, `int64` values (all `*Cents`) come as strings, `bytes` (photos, statements) are base64-encoded.
 
-## Как устроены ключевые части
+## How the key parts work
 
-**Распознавание чеков.** `ocr-worker` получает `receipt.uploaded` и забирает фото у `split` по внутреннему gRPC (фото до 8 МБ в Kafka не кладём). Затем:
+**Receipt recognition.** `ocr-worker` receives `receipt.uploaded` and fetches the photo from `split` over internal gRPC (photos of up to 8 MB are not put into Kafka). Then:
 
-1. **RapidOCR** — свой сервис, бесплатно и без лимитов. Рамки с текстом группируются в строки по вертикали: «BANANAS … 1.96».
-2. Эвристический парсер разбирает текст: UPC-коды, количество `2 AT 1 FOR`, скидки `1.00-`, SUBTOTAL/TAX/TOTAL, дату и магазин.
-3. Если сумма позиций не сходится с SUBTOTAL и задан ключ, worker пробует **OCR.space** (25 000 запросов в месяц бесплатно). Перед отправкой фото сжимается до 1 МБ.
-4. Если и это не помогло, а задан `ANTHROPIC_API_KEY`, вызывается **Claude vision**. Модель по умолчанию — `claude-opus-5-5`, её можно сменить через `ANTHROPIC_MODEL`. Ответ приходит строгим JSON по схеме, при отказе модели срабатывает серверный fallback. Это платный вариант, поэтому он стоит последним.
-5. Из провайдеров выбирается самый «чистый» результат, он уходит в `receipt.parsed`. Если ничего не распозналось, плательщик вводит позиции вручную (`UpdateItems`) или создаёт чек сразу вручную (`CreateReceipt`).
+1. **RapidOCR** — our own service, free and unlimited. Text boxes are grouped into rows vertically: "BANANAS … 1.96".
+2. A heuristic parser reads the text: UPC codes, quantities like `2 AT 1 FOR`, discounts `1.00-`, SUBTOTAL/TAX/TOTAL, the date and the store.
+3. If the items don't add up to the SUBTOTAL and a key is set, the worker tries **OCR.space** (25,000 requests per month for free). The photo is compressed to 1 MB before sending.
+4. If that doesn't help either and `ANTHROPIC_API_KEY` is set, **Claude vision** is called. The default model is `claude-opus-5-5`; it can be changed with `ANTHROPIC_MODEL`. The response is strict JSON following a schema, and a server-side fallback kicks in if the model refuses. This is the paid option, so it comes last.
+5. The "cleanest" result among the providers is chosen and sent to `receipt.parsed`. If nothing was recognized, the payer enters items manually (`UpdateItems`) or creates the receipt manually from the start (`CreateReceipt`).
 
-**Мультивалютность.** Курсы ECB берутся из Frankfurter (бесплатно, без ключа, около 30 валют):
+**Multi-currency.** ECB rates come from Frankfurter (free, no key, about 30 currencies):
 
-- Исторические курсы кэшируются в Redis на месяц, текущие на час.
-- Если API недоступен, используется последний известный курс.
-- Чек хранится в своей валюте. При финализации доли конвертируются в валюту группы по курсу на дату покупки.
-- В финансах транзакции хранятся в исходной валюте. Дашборд конвертирует их в домашнюю валюту по курсу на конец месяца.
-- «Кто кому должен» по всем группам показывается в домашней валюте.
+- Historical rates are cached in Redis for a month, current ones for an hour.
+- If the API is unavailable, the last known rate is used.
+- A receipt is stored in its own currency. On finalization, shares are converted to the group currency at the rate on the purchase date.
+- In finance, transactions are stored in their original currency. The dashboard converts them to the home currency at the end-of-month rate.
+- "Who owes whom" across all groups is shown in the home currency.
 
-**Инвестиции.** Депозит считается помесячно, как в банках: проценты начисляются по ставке/12 на баланс, капитализируются раз в период, пополнение приходит в начале следующего месяца, неполный месяц считается пропорционально дням (`internal/finance/deposit.go`; та же модель в `apps/mobile/src/lib/invest.ts` для калькулятора). Котировки (`internal/platform/market`) берутся из публичного chart/search API Yahoo без ключа и кэшируются в Redis (15 мин – 1 ч, последний удачный ответ хранится сутки как запасной). Котировки в пенсах (`GBp` и др.) переводятся в основную валюту.
+**Investments.** Deposits are calculated monthly, the way banks do it: interest accrues at rate/12 on the balance, is capitalized once per period, top-ups arrive at the start of the next month, and a partial month is prorated by days (`internal/finance/deposit.go`; the same model is in `apps/mobile/src/lib/invest.ts` for the calculator). Quotes (`internal/platform/market`) come from Yahoo's public chart/search API without a key and are cached in Redis (15 min – 1 h; the last successful response is kept for a day as a fallback). Quotes in pence (`GBp` etc.) are converted to the main currency.
 
-**Реалтайм.** Сервис split после коммита публикует событие в Redis pub/sub (`rt:receipt:<id>`, пакет `internal/platform/realtime`). Gateway держит WebSocket `GET /v1/realtime/receipts/{id}?access_token=<jwt>` (доступ проверяется вызовом `GetReceipt` от имени пользователя), подписан одним `PSUBSCRIBE` на все чеки и раздаёт события своим сокетам; присутствие хранится в Redis sorted set, поэтому работает и с несколькими репликами gateway. Событие для клиента — сигнал «перечитай чек», источник правды остаётся в базе.
+**Real-time.** After committing, the split service publishes an event to Redis pub/sub (`rt:receipt:<id>`, package `internal/platform/realtime`). The gateway serves a WebSocket `GET /v1/realtime/receipts/{id}?access_token=<jwt>` (access is checked by calling `GetReceipt` on behalf of the user), subscribes to all receipts with a single `PSUBSCRIBE` and fans events out to its sockets; presence is stored in a Redis sorted set, so it also works with several gateway replicas. An event tells the client "reload the receipt"; the database remains the source of truth.
 
-**Капитал, прогноз, экспорт.** Таблицы `accounts` и `net_worth_snapshots` (миграция finance 00008); снимок капитала пишется при открытии экрана и фоновой задачей раз в 6 часов. Прогноз (`internal/finance/forecast.go`) берёт средний день месяца за 3 прошлых месяца, масштабирует расходы по тому, как идёт текущий месяц, и не считает зарплату дважды, если она уже пришла. PDF собирается на сервере (`internal/finance/report`, go-pdf/fpdf + шрифт DejaVu Sans для кириллицы и ₸), CSV — с BOM, чтобы Excel открыл кириллицу.
+**Net worth, forecast, export.** Tables `accounts` and `net_worth_snapshots` (finance migration 00008); a net worth snapshot is written when the screen is opened and by a background job every 6 hours. The forecast (`internal/finance/forecast.go`) takes the average day of the month over the previous 3 months, scales expenses by how the current month is going, and doesn't count the salary twice if it has already arrived. PDFs are built on the server (`internal/finance/report`, go-pdf/fpdf + the DejaVu Sans font for Cyrillic and ₸); CSVs include a BOM so Excel opens Cyrillic correctly.
 
-**Сплит.** Вся арифметика в центах. Позиция делится по `shares`, налог и чаевые делятся пропорционально. Остаток центов раздаётся методом наибольшего остатка, поэтому сумма частей всегда равна итогу. Долги упрощаются жадным алгоритмом: не больше n−1 перевода.
+**Split.** All arithmetic is in cents. An item is divided by `shares`; tax and tip are split proportionally. Leftover cents are distributed with the largest remainder method, so the parts always add up to the total. Debts are simplified with a greedy algorithm: at most n−1 transfers.
 
-**Валюты без копеек** (JPY, KRW, ISK…): все суммы хранятся в минимальных единицах своей валюты (¥1500 = 1500, $15.00 = 1500). Конвертация учитывает разницу знаков (`fx.Apply`), а `ListCurrencies` отдаёт `minorUnits`.
+**Zero-decimal currencies** (JPY, KRW, ISK…): all amounts are stored in the minor units of their currency (¥1500 = 1500, $15.00 = 1500). Conversion accounts for the difference in decimals (`fx.Apply`), and `ListCurrencies` returns `minorUnits`.
 
-**Transactional outbox.** События пишутся в таблицу `outbox` той же транзакцией, что и данные. Relay переносит их в Kafka (`FOR UPDATE SKIP LOCKED`, работает при нескольких репликах). Если Kafka недоступна, события ждут в таблице, а не теряются.
+**Transactional outbox.** Events are written to the `outbox` table in the same transaction as the data. A relay moves them to Kafka (`FOR UPDATE SKIP LOCKED`, safe with several replicas). If Kafka is unavailable, events wait in the table instead of being lost.
 
-**Безопасность**
-- **Сервисный токен:** каждый внутренний gRPC-вызов несёт `x-internal-token`. Без него бэкенды отвечают `Unauthenticated` даже внутри docker-сети (проверено).
-- **Отдельная роль Postgres на сервис** (`deploy/postgres/init.sql`): каждая роль владеет только своей схемой, чужие схемы и `public` недоступны, прав на создание схем нет (проверено: `permission denied for schema auth`).
-- **Refresh-токены одноразовые:** при каждом Refresh выдаётся новый (хранятся в Redis). Повторное предъявление старого токена считается кражей и отзывает все сессии пользователя. Logout отзывает токен.
-- **Rate limit в Redis** (token bucket на Lua) общий для всех реплик gateway. Если Redis недоступен, работает локальный лимитер.
-- **JWT** проверяется только на gateway. Бэкенды получают `x-user-id` в metadata. Заголовки клиента gateway дальше не передаёт, поэтому подделать пользователя нельзя (проверено e2e).
-- **Rate limit** — token bucket по IP. Для Register/Login/Refresh отдельный строгий лимит: 5 попыток, потом 429.
-- **Пароли и логин:** bcrypt; на несуществующий email логин тратит то же время, что и на существующий (нельзя перебрать зарегистрированные адреса).
-- **Ссылки-приглашения:** 128-битные случайные токены. Срок жизни и лимит использований проверяются под `SELECT … FOR UPDATE`.
-- **Защитные ограничения:**
-  - лимиты размера тела запроса и gRPC-сообщений;
-  - таймауты на каждом уровне;
-  - recovery от паник;
-  - тип изображения проверяется по содержимому;
-  - внутренние ошибки наружу не отдаются.
-- **Наружу** открыт только gateway; остальные сервисы доступны лишь внутри docker-сети.
+**Security**
+- **Service token:** every internal gRPC call carries `x-internal-token`. Without it, backends answer `Unauthenticated` even inside the docker network (verified).
+- **A separate Postgres role per service** (`deploy/postgres/init.sql`): each role owns only its own schema, other schemas and `public` are inaccessible, and there is no permission to create schemas (verified: `permission denied for schema auth`).
+- **Single-use refresh tokens:** every Refresh issues a new one (stored in Redis). Presenting an old token again is treated as theft and revokes all of the user's sessions. Logout revokes the token.
+- **Rate limiting in Redis** (a token bucket in Lua) is shared by all gateway replicas. If Redis is unavailable, a local limiter takes over.
+- **JWT** is verified only at the gateway. Backends receive `x-user-id` in metadata. The gateway doesn't forward client headers, so a user can't be spoofed (verified e2e).
+- **Rate limit** — a token bucket per IP. Register/Login/Refresh have a separate strict limit: 5 attempts, then 429.
+- **Passwords and login:** bcrypt; login for a non-existent email takes the same time as for an existing one (registered addresses can't be enumerated).
+- **Invite links:** 128-bit random tokens. Lifetime and usage limit are checked under `SELECT … FOR UPDATE`.
+- **Defensive limits:**
+  - request body and gRPC message size limits;
+  - timeouts at every level;
+  - panic recovery;
+  - image type is checked by content;
+  - internal errors are not exposed to clients.
+- **Only the gateway** is exposed; all other services are reachable only inside the docker network.
 
-**Graceful shutdown** (`internal/platform/lifecycle`). Порядок остановки по SIGTERM:
-1. readiness начинает отвечать 503;
-2. 2 секунды дренажа, сервис ещё принимает запросы;
-3. текущие HTTP- и gRPC-запросы доделываются;
-4. Kafka-консьюмеры дообрабатывают взятое сообщение и коммитят его (остальные придут после рестарта, не попадая в DLQ);
-5. outbox досылает события;
-6. закрываются соединения.
+**Graceful shutdown** (`internal/platform/lifecycle`). Shutdown order on SIGTERM:
+1. readiness starts returning 503;
+2. a 2-second drain while the service still accepts requests;
+3. in-flight HTTP and gRPC requests finish;
+4. Kafka consumers finish processing the message they took and commit it (the rest arrive after the restart without going to the DLQ);
+5. the outbox flushes pending events;
+6. connections are closed.
 
-Всё ограничено `SHUTDOWN_TIMEOUT` (25 секунд). Второй сигнал завершает процесс принудительно.
+Everything is bounded by `SHUTDOWN_TIMEOUT` (25 seconds). A second signal forces the process to exit.
 
-**Надёжность.**
-- Двойная финализация чека невозможна: переход статуса защищён условием `WHERE status = PARSED`.
-- Kafka: доставка at-least-once, все обработчики идемпотентны, 3 ретрая, потом DLQ (`<topic>.dlq`).
-- gRPC-клиенты повторяют запрос при `UNAVAILABLE`.
-- Если split недоступен, дашборд строится без блока долгов.
+**Reliability.**
+- A receipt can't be finalized twice: the status transition is guarded by `WHERE status = PARSED`.
+- Kafka: at-least-once delivery, all handlers are idempotent, 3 retries, then the DLQ (`<topic>.dlq`).
+- gRPC clients retry on `UNAVAILABLE`.
+- If split is unavailable, the dashboard is built without the debts section.
 
-## Разработка
+## Development
 
 ```bash
-make tools proto   # protoc-gen-go, -go-grpc, -grpc-gateway и генерация
-make test          # юнит-тесты
-make test-integration  # интеграционные тесты на настоящих Postgres/Redis (testcontainers, нужен Docker)
+make tools proto   # protoc-gen-go, -go-grpc, -grpc-gateway and code generation
+make test          # unit tests
+make test-integration  # integration tests against real Postgres/Redis (testcontainers, requires Docker)
 make up / make down / make logs
 ```
 
-CI (`.github/workflows/ci.yml`): `go vet`, юнит- и интеграционные тесты, проверка, что сгенерированный proto-код актуален, `tsc` + `eslint` + web-сборка фронтенда, сборка Docker-образов.
+CI (`.github/workflows/ci.yml`): `go vet`, unit and integration tests, a check that generated proto code is up to date, `tsc` + `eslint` + web build of the frontend, Docker image builds.
