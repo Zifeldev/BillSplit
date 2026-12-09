@@ -10,9 +10,15 @@ usually a bit rotated; a 1° tilt over a 1000px-wide receipt shifts the right
 column by a whole text line and glues neighbouring items together. So rows are
 grouped in a de-rotated coordinate system (skew estimated from the text boxes).
 
+Phone cameras (Samsung, iPhone) save pixels in sensor orientation and only set
+an EXIF Orientation flag. RapidOCR honours it for file paths but not for raw
+bytes, so photos are de-rotated here first — otherwise a portrait receipt is
+read lying on its side: the price column becomes one line, names another.
+
 PDFs: digital PDFs (e-receipts, bank statements) have a text layer — it's
 returned as is (exact, fast). Scanned PDFs have none — pages are rendered and OCR'd.
 """
+import io
 import logging
 import math
 import statistics
@@ -20,6 +26,7 @@ import statistics
 import numpy as np
 import pypdfium2 as pdfium
 from fastapi import FastAPI, HTTPException, Request
+from PIL import Image, ImageOps
 from rapidocr import LangRec, RapidOCR
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -83,6 +90,13 @@ def group_rows(boxes, txts, scores, min_score=0.5):
     rows.append(cur)
     lines = [" ".join(j["t"] for j in sorted(r, key=lambda j: j["x"])) for r in rows]
     return lines, math.degrees(skew)
+
+
+def load_upright(data):
+    """Decodes image bytes and applies the EXIF Orientation flag."""
+    img = Image.open(io.BytesIO(data))
+    img.load()
+    return ImageOps.exif_transpose(img).convert("RGB")
 
 
 def ocr_image(data):
@@ -152,7 +166,7 @@ async def ocr(request: Request):
         log.info("pdf: %d pages, %d lines (%s)", len(pages), len(lines), source)
         return {"text": "\n".join(lines), "lines": lines, "pages": pages, "skew_deg": 0, "source": source}
     try:
-        lines, skew = ocr_image(data)
+        lines, skew = ocr_image(load_upright(data))
     except Exception as e:  # corrupted image etc.
         log.warning("ocr failed: %s", e)
         raise HTTPException(422, f"cannot process image: {e}")

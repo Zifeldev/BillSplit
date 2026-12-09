@@ -45,10 +45,12 @@ var (
 	// "2 AT 1 FOR 0.98", "3 @ 1.25"
 	qtyRe = regexp.MustCompile(`^(\d{1,3})\s*(?:AT|@)\s*(?:1\s+FOR\s+)?\$?\d+[.,]\d{2}`)
 	// "1.32 lb @ 0.58 /lb" — weighted item, the price comes on the item line
-	weightRe      = regexp.MustCompile(`(?i)^\d+[.,]\d+\s*(lb|kg|oz)\s*@`)
-	gluedFlagRe   = regexp.MustCompile(`(\d{6,14}\s+(?:[A-Z]\s+)?)(\d{1,5}[.,]\d{2})[0O]$`)
-	gluedCodeRe   = regexp.MustCompile(`\b(\d{12})(\d{1,4}[.,]\d{2})\b`)
-	leadingCodeRe = regexp.MustCompile(`^(\d{6,14})\s+(.+)$`)
+	weightRe    = regexp.MustCompile(`(?i)^\d+[.,]\d+\s*(lb|kg|oz)\s*@`)
+	gluedFlagRe = regexp.MustCompile(`(\d{6,14}\s+(?:[A-Z]\s+)?)(\d{1,5}[.,]\d{2})[0O]$`)
+	gluedCodeRe = regexp.MustCompile(`\b(\d{12})(\d{1,4}[.,]\d{2})\b`)
+	// Tax flag glued to the product code: "194346134870F 2.67" -> "194346134870 F 2.67".
+	gluedCodeFlagRe = regexp.MustCompile(`\b(\d{6,14})([A-Z])\s`)
+	leadingCodeRe   = regexp.MustCompile(`^(\d{6,14})\s+(.+)$`)
 	// "TAX1 8.7000 %", "T = AZ TAX 8.7000 on $8.99", "STATE TAX" — but not "TAXI" or "SYNTAX".
 	taxWordRe = regexp.MustCompile(`\bTAX\d?\b`)
 	amountRe  = regexp.MustCompile(`-?\$?\d{1,6}[.,]\d{2}`)
@@ -75,6 +77,7 @@ func ParseText(text string) (*Parsed, error) {
 		line := strings.TrimSpace(spacesRe.ReplaceAllString(raw, " "))
 		// OCR sometimes glues a 12-digit product code to the price: "00370008775411.97".
 		line = gluedCodeRe.ReplaceAllString(line, "$1 $2")
+		line = gluedCodeFlagRe.ReplaceAllString(line, "$1 $2 ")
 		// The tax flag "O" after a price is often read as "0" and glued: "0.990" -> "0.99 O".
 		line = gluedFlagRe.ReplaceAllString(line, "$1 $2 O")
 		if line == "" {

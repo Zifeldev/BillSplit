@@ -166,3 +166,23 @@ TOTAL 8.54`)
 		t.Errorf("warnings: %v", p.Warnings)
 	}
 }
+
+func TestParseTextSplitsTaxFlagGluedToCode(t *testing.T) {
+	// Arrange: OCR often drops the space between the UPC and the "F" flag.
+	text := "GV CC GRNLA 194346134870F 2.67 N\nSNICKERS 040000002630 F 2.78 N\nSUBTOTAL 5.45"
+
+	// Act
+	p, err := ParseText(text)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Items) != 2 {
+		t.Fatalf("items = %d, want 2", len(p.Items))
+	}
+	first := p.Items[0]
+	if first.Name != "GV CC GRNLA" || first.Code != "194346134870" || first.PriceCents != 267 {
+		t.Errorf("first item = %+v", first)
+	}
+}
