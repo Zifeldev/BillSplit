@@ -8,10 +8,21 @@ function defaultBaseUrl(): string {
   return Platform.OS === 'android' ? 'http://10.0.2.2:8088' : 'http://localhost:8088';
 }
 
-export const API_URL: string = (process.env.EXPO_PUBLIC_API_URL || defaultBaseUrl()).replace(
-  /\/+$/,
-  '',
-);
+/**
+ * Web build served by our nginx (apps/mobile/Dockerfile) proxies the API on the
+ * page's own origin, so it works from any host/IP without rebuilding.
+ */
+function sameOriginUrl(): string | null {
+  const enabled = process.env.EXPO_PUBLIC_API_SAME_ORIGIN === '1';
+  if (!enabled || Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  return window.location.origin;
+}
+
+export const API_URL: string = (
+  process.env.EXPO_PUBLIC_API_URL ||
+  sameOriginUrl() ||
+  defaultBaseUrl()
+).replace(/\/+$/, '');
 
 export class ApiError extends Error {
   readonly status: number;
